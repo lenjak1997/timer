@@ -16,7 +16,7 @@ export class Timer {
 
   protected readonly elapsedMs = signal(0);
   protected readonly running = signal(false);
-  protected readonly display = computed(() => formatElapsed(this.elapsedMs()));
+  readonly display = computed(() => formatElapsed(this.elapsedMs()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.intervalId));

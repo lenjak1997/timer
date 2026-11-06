@@ -1,0 +1,48 @@
+<section class="interval" [class]="state().phase">
+  <fieldset class="settings" [disabled]="locked()">
+    <label>
+      <span>Work</span>
+      <input class="work-min" type="number" min="0" max="99" inputmode="numeric" aria-label="Work minutes"
+             [value]="workMin()" (change)="setValue(workMin, $event, 99)" />
+      :
+      <input class="work-sec" type="number" min="0" max="59" inputmode="numeric" aria-label="Work seconds"
+             [value]="workSec()" (change)="setValue(workSec, $event, 59)" />
+    </label>
+    <label>
+      <span>Rest</span>
+      <input class="rest-min" type="number" min="0" max="99" inputmode="numeric" aria-label="Rest minutes"
+             [value]="restMin()" (change)="setValue(restMin, $event, 99)" />
+      :
+      <input class="rest-sec" type="number" min="0" max="59" inputmode="numeric" aria-label="Rest seconds"
+             [value]="restSec()" (change)="setValue(restSec, $event, 59)" />
+    </label>
+  </fieldset>
+
+  @if (valid()) {
+    <div class="status">
+      <span class="round">Round {{ state().round }}</span>
+      <span class="phase">{{ state().phase === 'work' ? 'Work' : 'Rest' }}</span>
+    </div>
+    <time class="display" aria-live="off">{{ display() }}</time>
+    @if (linked()) {
+      <p class="stopwatch-time">Stopwatch <time>{{ stopwatchTime() }}</time></p>
+    }
+  } @else {
+    <p class="hint">Set both work and rest time to more than 0.</p>
+  }
+
+  @if (linked()) {
+    <p class="linked">Stopwatch linked: Stop and Reset control both.</p>
+  }
+
+  <div class="buttons">
+    <button type="button" class="start" (click)="start()" [disabled]="running() || !valid()">Start</button>
+    <button type="button" class="start-both" (click)="startWithStopwatch()" [disabled]="running() || !valid()">
+      Start + stopwatch
+    </button>
+    <button type="button" class="stop" (click)="stop()" [disabled]="!running()">Stop</button>
+    <button type="button" class="reset" (click)="reset()" [disabled]="!running() && elapsedMs() === 0">
+      Reset
+    </button>
+  </div>
+</section>

@@ -9,4 +9,70 @@ describe('App', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Timer');
     expect(compiled.querySelector('app-timer')).toBeTruthy();
   });
+
+  it('switches between stopwatch and interval', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const stopwatch = el.querySelector<HTMLElement>('app-timer')!;
+    const interval = el.querySelector<HTMLElement>('app-interval')!;
+    expect(stopwatch.hidden).toBe(false);
+    expect(interval.hidden).toBe(true);
+
+    el.querySelector<HTMLButtonElement>('.mode-interval')!.click();
+    await fixture.whenStable();
+    expect(stopwatch.hidden).toBe(true);
+    expect(interval.hidden).toBe(false);
+  });
+
+  describe('Start + stopwatch', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('runs the stopwatch along with the interval, and Stop and Reset control both', () => {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const click = (selector: string) => {
+        el.querySelector<HTMLButtonElement>(selector)!.click();
+        fixture.detectChanges();
+      };
+      const advance = (ms: number) => {
+        vi.advanceTimersByTime(ms);
+        fixture.detectChanges();
+      };
+      const stopwatchTime = () => el.querySelector('app-timer .display')!.textContent!.trim();
+
+      click('.mode-interval');
+      click('app-interval .start-both');
+      advance(2000);
+      expect(stopwatchTime()).toBe('00:02.00');
+      expect(el.querySelector('app-interval .linked')).toBeTruthy();
+      expect(el.querySelector('app-interval .stopwatch-time')!.textContent!.trim()).toBe('Stopwatch 00:02.00');
+
+      click('app-interval .stop');
+      advance(3000);
+      expect(stopwatchTime()).toBe('00:02.00');
+
+      click('app-interval .start');
+      advance(1000);
+      expect(stopwatchTime()).toBe('00:03.00');
+
+      click('app-interval .reset');
+      expect(stopwatchTime()).toBe('00:00.00');
+      expect(el.querySelector('app-interval .linked')).toBeNull();
+      expect(el.querySelector('app-interval .stopwatch-time')).toBeNull();
+    });
+
+    it('leaves the stopwatch alone when the interval is started on its own', () => {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+
+      el.querySelector<HTMLButtonElement>('app-interval .start')!.click();
+      vi.advanceTimersByTime(2000);
+      fixture.detectChanges();
+      expect(el.querySelector('app-timer .display')!.textContent!.trim()).toBe('00:00.00');
+    });
+  });
 });

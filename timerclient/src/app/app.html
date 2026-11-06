@@ -1,4 +1,15 @@
 <main>
   <h1>Timer</h1>
-  <app-timer />
+
+  <nav class="modes" role="tablist">
+    <button type="button" role="tab" class="mode-stopwatch" [attr.aria-selected]="mode() === 'stopwatch'"
+            (click)="mode.set('stopwatch')">Stopwatch</button>
+    <button type="button" role="tab" class="mode-interval" [attr.aria-selected]="mode() === 'interval'"
+            (click)="mode.set('interval')">Interval</button>
+  </nav>
+
+  <!-- Both stay alive so a running timer keeps going when you switch tabs. -->
+  <app-timer #stopwatch [hidden]="mode() !== 'stopwatch'" />
+  <app-interval [hidden]="mode() !== 'interval'" [stopwatchTime]="stopwatch.display()"
+                (stopwatch)="followInterval($event)" />
 </main>
