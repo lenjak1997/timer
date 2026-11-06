@@ -47,7 +47,7 @@ describe('App', () => {
       click('app-interval .start-both');
       advance(2000);
       expect(stopwatchTime()).toBe('00:02.00');
-      expect(el.querySelector('app-interval .linked')).toBeTruthy();
+      expect(el.querySelector('app-interval .linked')!.classList).not.toContain('off');
       expect(el.querySelector('app-interval .stopwatch-time')!.textContent!.trim()).toBe('Stopwatch 00:02.00');
 
       click('app-interval .stop');
@@ -60,8 +60,8 @@ describe('App', () => {
 
       click('app-interval .reset');
       expect(stopwatchTime()).toBe('00:00.00');
-      expect(el.querySelector('app-interval .linked')).toBeNull();
-      expect(el.querySelector('app-interval .stopwatch-time')).toBeNull();
+      expect(el.querySelector('app-interval .linked')!.classList).toContain('off');
+      expect(el.querySelector('app-interval .stopwatch-time')!.classList).toContain('off');
     });
 
     it('leaves the stopwatch alone when the interval is started on its own', () => {

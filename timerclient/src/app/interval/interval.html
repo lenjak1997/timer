@@ -24,16 +24,17 @@
       <span class="phase">{{ state().phase === 'work' ? 'Work' : 'Rest' }}</span>
     </div>
     <time class="display" aria-live="off">{{ display() }}</time>
-    @if (linked()) {
-      <p class="stopwatch-time">Stopwatch <time>{{ stopwatchTime() }}</time></p>
-    }
+    <!-- Always rendered (just invisible when not linked) so the layout does not jump. -->
+    <p class="stopwatch-time" [class.off]="!linked()" [attr.aria-hidden]="!linked()">
+      Stopwatch <time>{{ linked() ? stopwatchTime() : '00:00.00' }}</time>
+    </p>
   } @else {
     <p class="hint">Set both work and rest time to more than 0.</p>
   }
 
-  @if (linked()) {
-    <p class="linked">Stopwatch linked: Stop and Reset control both.</p>
-  }
+  <p class="linked" [class.off]="!linked()" [attr.aria-hidden]="!linked()">
+    Stopwatch linked: Stop and Reset control both.
+  </p>
 
   <div class="buttons">
     <button type="button" class="start" (click)="start()" [disabled]="running() || !valid()">Start</button>

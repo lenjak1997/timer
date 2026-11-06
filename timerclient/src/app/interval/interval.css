@@ -53,6 +53,8 @@
 }
 
 .phase {
+  /* Same width for WORK and REST so the round number does not shift sideways. */
+  min-width: 4.5em;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -80,6 +82,11 @@
 
 .stopwatch-time time {
   font-variant-numeric: tabular-nums;
+}
+
+/* Keeps its space but is not shown, so nothing below it moves. */
+.off {
+  visibility: hidden;
 }
 
 .hint {

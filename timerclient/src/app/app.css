@@ -3,9 +3,10 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* Top-aligned rather than centred, so tabs of different heights do not shift the page. */
+  justify-content: flex-start;
   gap: 1rem;
-  padding: 1rem;
+  padding: clamp(1rem, 8vh, 5rem) 1rem 1rem;
   box-sizing: border-box;
 }
 
