@@ -1,5 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 
+import { ScreenAwake } from '../screen-awake/screen-awake';
+
 const TICK_MS = 10;
 
 @Component({
@@ -18,8 +20,13 @@ export class Timer {
   protected readonly running = signal(false);
   readonly display = computed(() => formatElapsed(this.elapsedMs()));
 
+  private readonly screenAwake = inject(ScreenAwake);
+
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearInterval(this.intervalId));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.intervalId);
+      this.screenAwake.release(this);
+    });
   }
 
   start(): void {
@@ -28,6 +35,7 @@ export class Timer {
     }
     this.startedAt = Date.now();
     this.running.set(true);
+    this.screenAwake.hold(this);
     this.intervalId = setInterval(() => this.tick(), TICK_MS);
   }
 
@@ -40,6 +48,7 @@ export class Timer {
     this.startedAt = null;
     clearInterval(this.intervalId);
     this.running.set(false);
+    this.screenAwake.release(this);
   }
 
   reset(): void {
@@ -47,6 +56,7 @@ export class Timer {
     this.accumulatedMs = 0;
     this.startedAt = null;
     this.running.set(false);
+    this.screenAwake.release(this);
     this.elapsedMs.set(0);
   }
 

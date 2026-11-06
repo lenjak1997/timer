@@ -1,0 +1,57 @@
+# Builds the Angular timer and publishes it to GitHub Pages on every push to main.
+name: Deploy timer to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'timerclient/**'
+      - '.github/workflows/deploy-timerclient.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: timerclient
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: timerclient/package-lock.json
+
+      - run: npm ci
+
+      - name: Test
+        run: npx ng test --watch=false
+
+      # Pages serves the site under /<repo-name>/, so the app needs that as its base.
+      - name: Build
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: timerclient/dist/timerclient/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

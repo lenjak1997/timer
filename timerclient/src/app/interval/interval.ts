@@ -1,5 +1,7 @@
 import { Component, computed, DestroyRef, inject, input, output, signal, WritableSignal } from '@angular/core';
 
+import { ScreenAwake } from '../screen-awake/screen-awake';
+
 const TICK_MS = 100;
 
 export type Phase = 'work' | 'rest';
@@ -87,9 +89,12 @@ export class Interval {
   );
   protected readonly display = computed(() => formatCountdown(this.state().remainingMs));
 
+  private readonly screenAwake = inject(ScreenAwake);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(this.intervalId);
+      this.screenAwake.release(this);
       this.audio?.close();
     });
   }
@@ -100,11 +105,14 @@ export class Interval {
     }
     // Create audio on a user gesture so browsers allow it to play later.
     this.audio ??= typeof AudioContext !== 'undefined' ? new AudioContext() : undefined;
+    // iPhones suspend audio when the page is in the background; wake it up again.
+    void this.audio?.resume();
     if (this.elapsedMs() === 0) {
       this.play('work');
     }
     this.startedAt = Date.now();
     this.running.set(true);
+    this.screenAwake.hold(this);
     this.intervalId = setInterval(() => this.tick(), TICK_MS);
     if (this.linked()) {
       this.stopwatch.emit('start');
@@ -129,6 +137,7 @@ export class Interval {
     this.startedAt = null;
     clearInterval(this.intervalId);
     this.running.set(false);
+    this.screenAwake.release(this);
     if (this.linked()) {
       this.stopwatch.emit('stop');
     }
@@ -139,6 +148,7 @@ export class Interval {
     this.accumulatedMs = 0;
     this.startedAt = null;
     this.running.set(false);
+    this.screenAwake.release(this);
     this.elapsedMs.set(0);
     if (this.linked()) {
       this.stopwatch.emit('reset');
