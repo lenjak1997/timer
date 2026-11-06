@@ -1,0 +1,16 @@
+main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+h1 {
+  margin: 0;
+  font-weight: 500;
+  color: #607d8b;
+}

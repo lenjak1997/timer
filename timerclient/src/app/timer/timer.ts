@@ -1,0 +1,70 @@
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+
+const TICK_MS = 10;
+
+@Component({
+  selector: 'app-timer',
+  templateUrl: './timer.html',
+  styleUrl: './timer.css',
+})
+export class Timer {
+  /** Time accumulated by earlier start/stop runs, in milliseconds. */
+  private accumulatedMs = 0;
+  /** Date.now() when the current run started, or null when stopped. */
+  private startedAt: number | null = null;
+  private intervalId: ReturnType<typeof setInterval> | undefined;
+
+  protected readonly elapsedMs = signal(0);
+  protected readonly running = signal(false);
+  protected readonly display = computed(() => formatElapsed(this.elapsedMs()));
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.intervalId));
+  }
+
+  start(): void {
+    if (this.running()) {
+      return;
+    }
+    this.startedAt = Date.now();
+    this.running.set(true);
+    this.intervalId = setInterval(() => this.tick(), TICK_MS);
+  }
+
+  stop(): void {
+    if (!this.running()) {
+      return;
+    }
+    this.tick();
+    this.accumulatedMs = this.elapsedMs();
+    this.startedAt = null;
+    clearInterval(this.intervalId);
+    this.running.set(false);
+  }
+
+  reset(): void {
+    clearInterval(this.intervalId);
+    this.accumulatedMs = 0;
+    this.startedAt = null;
+    this.running.set(false);
+    this.elapsedMs.set(0);
+  }
+
+  private tick(): void {
+    if (this.startedAt !== null) {
+      this.elapsedMs.set(this.accumulatedMs + Date.now() - this.startedAt);
+    }
+  }
+}
+
+/** Formats milliseconds as mm:ss.cc, or h:mm:ss.cc once an hour has passed. */
+export function formatElapsed(ms: number): string {
+  const centis = Math.floor(ms / 10) % 100;
+  const totalSeconds = Math.floor(ms / 1000);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const hours = Math.floor(totalSeconds / 3600);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const base = `${pad(minutes)}:${pad(seconds)}.${pad(centis)}`;
+  return hours > 0 ? `${hours}:${base}` : base;
+}

@@ -1,0 +1,11 @@
+<section class="timer">
+  <time class="display" aria-live="off">{{ display() }}</time>
+
+  <div class="buttons">
+    <button type="button" class="start" (click)="start()" [disabled]="running()">Start</button>
+    <button type="button" class="stop" (click)="stop()" [disabled]="!running()">Stop</button>
+    <button type="button" class="reset" (click)="reset()" [disabled]="!running() && elapsedMs() === 0">
+      Reset
+    </button>
+  </div>
+</section>
