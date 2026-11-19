@@ -1,0 +1,130 @@
+# Interval session history: specification
+
+2026-11-19 · Lena Jakobsson
+
+## Overview
+
+A finished interval session can be saved to the Spring Boot backend with a Save button, and saved sessions are listed in a new History tab. Each saved session records when it started, its total active time, how many rounds were completed, and its work/rest settings.
+
+**In scope**
+
+- A JSON file store and REST API on the backend (`/api/sessions`).
+- A Save button in the Interval tab.
+- A History tab that lists and deletes sessions.
+
+**Out of scope**
+
+- Hosting the backend publicly, login, and multiple users. The app runs on one local machine.
+- Saving stopwatch-only sessions.
+- Editing a saved session from History.
+
+## Data model
+
+A session is one record, `IntervalSession`. The client sends every field except `id`, which the server sets.
+
+| Field | JSON type | Java type | Rule | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | string | `String` | Set by server (UUID) | Identifies the session |
+| `startedAt` | string (ISO-8601, UTC) | `Instant` | Required | When Start was first pressed |
+| `totalMs` | number | `long` | ≥ 0 | Active interval time in ms, pauses not counted |
+| `rounds` | number | `int` | ≥ 0 | Rounds whose work phase was finished |
+| `workMs` | number | `long` | > 0 | Work setting in ms |
+| `restMs` | number | `long` | > 0 | Rest setting in ms |
+
+Example:
+
+```json
+{
+  "id": "3f2c6a1e-8b4d-4c2f-9e7a-1d5b6c7e8f90",
+  "startedAt": "2026-11-19T17:32:05Z",
+  "totalMs": 1245000,
+  "rounds": 5,
+  "workMs": 180000,
+  "restMs": 60000
+}
+```
+
+**Rounds rule:** a round counts once its work phase is finished. With cycle = work + rest, rounds = floor(totalMs / cycle), plus 1 if the rest of the time (totalMs mod cycle) is at least work. For example, stopping halfway through round 3's work phase gives 2.
+
+## Backend API
+
+The API is a JSON REST resource at `/api/sessions`, implemented by `IntervalSessionController` in package `com.jakobsson.timer.session`.
+
+| Method | Path | Request body | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/sessions` | none | `200` with every session, newest `startedAt` first | none |
+| `POST` | `/api/sessions` | session without `id` | `201` with the saved session, `Location: /api/sessions/{id}` | `400` invalid body |
+| `PUT` | `/api/sessions/{id}` | session without `id` | `200` with the updated session | `400` invalid body, `404` unknown id |
+| `DELETE` | `/api/sessions/{id}` | none | `204` | `404` unknown id |
+
+- The request body is `IntervalSessionRequest`, validated with Jakarta Bean Validation (`spring-boot-starter-validation`, `@Valid`).
+- Errors use Spring's problem response (`application/problem+json`), turned on with `spring.mvc.problemdetails.enabled=true`.
+- The existing `GET /timer` endpoint is not changed.
+
+## File storage
+
+All sessions live in one JSON file, which `IntervalSessionRepository` reads at startup and rewrites on every change.
+
+- **Location:** property `timer.sessions-file`, default `./data/interval-sessions.json` (relative to where the app is started). The folder is created if missing.
+- **Format:** a JSON array of `IntervalSession` objects, pretty-printed so it is easy to read.
+- **Missing file:** treated as an empty list. An unreadable or invalid file stops startup with a clear error, so data is never silently overwritten.
+- **Atomic writes:** each write goes to a temp file in the same folder, then `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)` puts it in place. A crash cannot leave a half-written file.
+- **Concurrency:** the list is kept in memory, and every read and write method is `synchronized`. One user on one machine needs nothing more.
+- **Git:** `data/` is added to `.gitignore`.
+
+## Frontend: Save button
+
+A Save button in the Interval tab sends the current session to the backend. It is enabled only when the timer is stopped and has unsaved time.
+
+- **Session start:** the first `start()` with `elapsedMs() === 0` records `startedAt = new Date()`. Start after Stop resumes the same session.
+- **Placement:** after Reset in the button row. It is always shown, only disabled, so the layout does not jump.
+- **Enabled when:** not running, `elapsedMs() > 0`, there is time not yet saved, and no save is in progress.
+- **Payload:** `startedAt`, `totalMs = elapsedMs()`, `rounds = completedRounds(...)`, `workMs`, `restMs`.
+- **Create vs update:** the first save `POST`s and keeps the returned `id`. If you resume and save again, it `PUT`s to that `id`, so there is never a duplicate. Reset clears `startedAt` and the `id`.
+- **Status line** under the buttons, always rendered and hidden when empty: "Saving…", "Saved", or "Couldn't save. Is the server running?".
+- **Code:** a `SessionApi` service (`HttpClient`) with `list()`, `create()`, `update()` and `remove()`. `provideHttpClient(withFetch())` is added in `app.config.ts`.
+
+## Frontend: History tab
+
+A third tab, History, lists saved sessions newest first, and each one can be deleted.
+
+- **Tab:** a `mode-history` button next to Stopwatch and Interval. The `app-history` component is rendered with `@if`, so the list loads again from `GET /api/sessions` each time the tab opens. Stopwatch and Interval stay alive as they do today.
+- **Each row:** start date and time in local time (`yyyy-MM-dd HH:mm`), total time (`mm:ss`, or `h:mm:ss` from 1 hour), rounds, and work/rest (`3:00 / 1:00`).
+- **Delete:** a button per row calls `DELETE /api/sessions/{id}` and removes the row when it succeeds.
+- **States:** "Loading…", "No saved sessions yet.", and "Couldn't load history. Is the server running?".
+
+## Running locally
+
+The frontend always calls the relative path `/api/sessions`, so it works wherever the backend serves or proxies the app.
+
+| How you run it | URL | What makes `/api` work |
+| --- | --- | --- |
+| `./mvnw spring-boot:run` | `http://localhost:8080` | Same server, nothing extra |
+| `ng serve` + backend running | `http://localhost:4200` | New `timerclient/proxy.conf.json` forwards `/api` to `localhost:8080`, set as `proxyConfig` in `angular.json` |
+| GitHub Pages | the Pages URL | No backend: Save and History show their error messages, and the timers still work |
+
+## Testing
+
+Every step ships with tests, and `./mvnw verify` runs backend and frontend tests together.
+
+**Backend (JUnit, MockMvc)**
+
+- Repository, with `@TempDir`: a missing file gives an empty list; create, update and delete survive a restart (a new repository on the same file); the file is valid JSON after each write; an invalid file throws at startup.
+- Controller: status codes and `Location` header from the API table; `400` for a missing `startedAt`, negative `totalMs` or zero `workMs`; `GET` returns newest first.
+
+**Frontend (Vitest)**
+
+- `completedRounds()`: mid-work, exactly at the end of work, mid-rest, several cycles.
+- Interval, with fake timers, `vi.setSystemTime` and `HttpTestingController`: Save is disabled before start and while running; Save sends the right body; a second Save after resuming sends `PUT`; Reset clears the saved id; the status line shows the error on a failed request.
+- History: shows rows, an empty state and an error state; delete removes the row.
+
+## Implementation steps
+
+The work is done in four steps, with a pause for review after each one.
+
+| # | Step | Main files | Status |
+| --- | --- | --- | --- |
+| 1 | Backend: model, file repository, controller, tests | `session/*.java`, `application.properties`, `pom.xml`, `.gitignore` | Done |
+| 2 | Frontend plumbing: `SessionApi`, HTTP setup, dev proxy | `sessions/session-api.ts`, `app.config.ts`, `proxy.conf.json`, `angular.json` | Not started |
+| 3 | Save button in Interval, `completedRounds()`, tests | `interval/interval.ts`, `interval.html`, `interval.spec.ts` | Not started |
+| 4 | History tab, tests | `history/*`, `app.ts`, `app.html` | Not started |
