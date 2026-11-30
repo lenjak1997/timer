@@ -126,5 +126,5 @@ The work is done in four steps, with a pause for review after each one.
 | --- | --- | --- | --- |
 | 1 | Backend: model, file repository, controller, tests | `session/*.java`, `application.properties`, `pom.xml`, `.gitignore` | Done |
 | 2 | Frontend plumbing: `SessionApi`, HTTP setup, dev proxy | `sessions/session-api.ts`, `app.config.ts`, `proxy.conf.json`, `angular.json` | Done |
-| 3 | Save button in Interval, `completedRounds()`, tests | `interval/interval.ts`, `interval.html`, `interval.spec.ts` | Not started |
+| 3 | Save button in Interval, `completedRounds()`, tests | `interval/interval.ts`, `interval.html`, `interval.spec.ts` | Done |
 | 4 | History tab, tests | `history/*`, `app.ts`, `app.html` | Not started |

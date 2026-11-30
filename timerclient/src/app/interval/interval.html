@@ -45,5 +45,9 @@
     <button type="button" class="reset" (click)="reset()" [disabled]="!running() && elapsedMs() === 0">
       Reset
     </button>
+    <button type="button" class="save" (click)="save()" [disabled]="!canSave()">Save</button>
   </div>
+
+  <!-- Always rendered (empty when there is nothing to say) so the layout does not jump. -->
+  <p class="save-status" [class.error]="saveStatus() === 'error'" role="status">{{ saveMessage() }}</p>
 </section>

@@ -131,3 +131,15 @@ button:disabled {
 .start-both { background: #00796b; }
 .stop { background: #c62828; }
 .reset { background: #546e7a; }
+.save { background: #1565c0; }
+
+.save-status {
+  min-height: 1.5em;
+  margin: -0.5rem 0 0;
+  line-height: 1.5;
+  color: #607d8b;
+}
+
+.save-status.error {
+  color: #c62828;
+}

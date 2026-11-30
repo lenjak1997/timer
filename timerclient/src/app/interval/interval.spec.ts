@@ -1,5 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { cueFor, formatCountdown, Interval, intervalState } from './interval';
+import { completedRounds, cueFor, formatCountdown, Interval, intervalState } from './interval';
 
 describe('Interval', () => {
   let fixture: ComponentFixture<Interval>;
@@ -22,6 +24,9 @@ describe('Interval', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     fixture = TestBed.createComponent(Interval);
     el = fixture.nativeElement;
     fixture.detectChanges();
@@ -99,6 +104,128 @@ describe('Interval', () => {
     setInput('work-sec', '75');
     expect(input('work-sec').value).toBe('59');
   });
+
+  describe('saving', () => {
+    let http: HttpTestingController;
+
+    const saved = (id: string, body: object) => ({ id, ...body });
+
+    beforeEach(() => {
+      http = TestBed.inject(HttpTestingController);
+      vi.setSystemTime(new Date('2026-11-19T17:32:05Z'));
+    });
+
+    afterEach(() => http.verify());
+
+    /** Starts, runs for `ms`, and stops. */
+    const run = (ms: number) => {
+      button('start').click();
+      advance(ms);
+      button('stop').click();
+      fixture.detectChanges();
+    };
+
+    const save = () => {
+      button('save').click();
+      fixture.detectChanges();
+    };
+
+    it('is disabled before starting and while running', () => {
+      expect(button('save').disabled).toBe(true);
+      button('start').click();
+      advance(1000);
+      expect(button('save').disabled).toBe(true);
+      button('stop').click();
+      fixture.detectChanges();
+      expect(button('save').disabled).toBe(false);
+    });
+
+    it('sends the session and says when it is saved', () => {
+      // Halfway through round 3's work phase: 2 rounds done.
+      run(35_000);
+      save();
+
+      const req = http.expectOne('/api/sessions');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({
+        startedAt: '2026-11-19T17:32:05.000Z',
+        totalMs: 35_000,
+        rounds: 2,
+        workMs: 10_000,
+        restMs: 5_000,
+      });
+      expect(text('.save-status')).toBe('Saving…');
+      expect(button('save').disabled).toBe(true);
+
+      req.flush(saved('abc', req.request.body));
+      fixture.detectChanges();
+      expect(text('.save-status')).toBe('Saved');
+      expect(button('save').disabled).toBe(true);
+    });
+
+    it('updates the same session when saved again after resuming', () => {
+      run(12_000);
+      save();
+      const first = http.expectOne('/api/sessions');
+      first.flush(saved('abc', first.request.body));
+
+      run(3_000);
+      expect(text('.save-status')).toBe('');
+      expect(button('save').disabled).toBe(false);
+      save();
+
+      const second = http.expectOne('/api/sessions/abc');
+      expect(second.request.method).toBe('PUT');
+      expect(second.request.body).toEqual(
+        expect.objectContaining({
+          startedAt: '2026-11-19T17:32:05.000Z',
+          totalMs: 15_000,
+          rounds: 1,
+        }),
+      );
+      second.flush(saved('abc', second.request.body));
+    });
+
+    it('starts a new session after reset', () => {
+      run(12_000);
+      save();
+      const first = http.expectOne('/api/sessions');
+      first.flush(saved('abc', first.request.body));
+
+      button('reset').click();
+      fixture.detectChanges();
+      expect(text('.save-status')).toBe('');
+
+      vi.setSystemTime(new Date('2026-11-19T18:00:00Z'));
+      run(4_000);
+      save();
+
+      const second = http.expectOne('/api/sessions');
+      expect(second.request.method).toBe('POST');
+      expect(second.request.body).toEqual(
+        expect.objectContaining({
+          startedAt: '2026-11-19T18:00:00.000Z',
+          totalMs: 4_000,
+          rounds: 0,
+        }),
+      );
+      second.flush(saved('def', second.request.body));
+    });
+
+    it('shows an error when the request fails, and can try again', () => {
+      run(12_000);
+      save();
+      http.expectOne('/api/sessions').flush(null, { status: 0, statusText: 'Unknown Error' });
+      fixture.detectChanges();
+
+      expect(text('.save-status')).toBe("Couldn't save. Is the server running?");
+      expect(el.querySelector('.save-status')!.classList).toContain('error');
+      expect(button('save').disabled).toBe(false);
+
+      save();
+      http.expectOne('/api/sessions').flush(saved('abc', { totalMs: 12_000 }));
+    });
+  });
 });
 
 describe('intervalState', () => {
@@ -106,6 +233,23 @@ describe('intervalState', () => {
     expect(intervalState(0, 10_000, 5_000)).toEqual({ phase: 'work', round: 1, remainingMs: 10_000 });
     expect(intervalState(10_000, 10_000, 5_000)).toEqual({ phase: 'rest', round: 1, remainingMs: 5_000 });
     expect(intervalState(16_000, 10_000, 5_000)).toEqual({ phase: 'work', round: 2, remainingMs: 9_000 });
+  });
+});
+
+describe('completedRounds', () => {
+  // 10 s work + 5 s rest = 15 s per cycle.
+  it('counts a round once its work phase is finished', () => {
+    expect(completedRounds(0, 10_000, 5_000)).toBe(0);
+    expect(completedRounds(5_000, 10_000, 5_000)).toBe(0);
+    expect(completedRounds(10_000, 10_000, 5_000)).toBe(1);
+    expect(completedRounds(12_000, 10_000, 5_000)).toBe(1);
+  });
+
+  it('adds up several cycles', () => {
+    expect(completedRounds(15_000, 10_000, 5_000)).toBe(1);
+    expect(completedRounds(35_000, 10_000, 5_000)).toBe(2);
+    expect(completedRounds(40_000, 10_000, 5_000)).toBe(3);
+    expect(completedRounds(45_000, 10_000, 5_000)).toBe(3);
   });
 });
 
