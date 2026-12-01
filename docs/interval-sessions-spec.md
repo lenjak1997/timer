@@ -4,13 +4,13 @@
 
 ## Overview
 
-A finished interval session can be saved to the Spring Boot backend with a Save button, and saved sessions are listed in a new History tab. Each saved session records when it started, its total active time, how many rounds were completed, and its work/rest settings.
+A finished interval session can be saved to the Spring Boot backend with a Save button, and saved sessions are listed in History, a separate small React app. Each saved session records when it started, its total active time, how many rounds were completed, and its work/rest settings.
 
 **In scope**
 
 - A JSON file store and REST API on the backend (`/api/sessions`).
 - A Save button in the Interval tab.
-- A History tab that lists and deletes sessions.
+- A History app in React (`historyclient/`) that lists and deletes sessions.
 
 **Out of scope**
 
@@ -84,14 +84,14 @@ A Save button in the Interval tab sends the current session to the backend. It i
 - **Status line** under the buttons, always rendered and hidden when empty: "Saving…", "Saved", or "Couldn't save. Is the server running?".
 - **Code:** a `SessionApi` service (`HttpClient`) with `list()`, `create()`, `update()` and `remove()`. `provideHttpClient(withFetch())` is added in `app.config.ts`.
 
-## Frontend: History tab
+## Frontend: History app (React)
 
-A third tab, History, lists saved sessions newest first, and each one can be deleted.
+History is a separate Vite + React + TypeScript app in `historyclient/`, not a third tab in the Angular app. It was built this way to learn React with no Angular glue in the way. It lists saved sessions newest first, and each one can be deleted.
 
-- **Tab:** a `mode-history` button next to Stopwatch and Interval. The `app-history` component is rendered with `@if`, so the list loads again from `GET /api/sessions` each time the tab opens. Stopwatch and Interval stay alive as they do today.
-- **Each row:** start date and time in local time (`yyyy-MM-dd HH:mm`), total time (`mm:ss`, or `h:mm:ss` from 1 hour), rounds, and work/rest (`3:00 / 1:00`).
-- **Delete:** a button per row calls `DELETE /api/sessions/{id}` and removes the row when it succeeds.
-- **States:** "Loading…", "No saved sessions yet.", and "Couldn't load history. Is the server running?".
+- **Loading:** the list loads from `GET /api/sessions` once, when the page opens (`useEffect`). The calls live in `src/sessionApi.ts` (`listSessions()`, `removeSession()`), which uses `fetch` with the same relative path as the Angular app.
+- **Each row** (`SessionRow`, in a `SessionTable`): start date and time in local time (`yyyy-MM-dd HH:mm`), total time (`mm:ss`, or `h:mm:ss` from 1 hour), full rounds, and work/rest (`3:00 / 1:00`). The formatting is in `src/format.ts`.
+- **Delete:** a Remove button per row (labelled "Delete session from …" for screen readers) calls `DELETE /api/sessions/{id}` and removes the row when it succeeds. If it fails, the row stays and an alert says "Couldn't delete session. Is the server running?".
+- **States:** "Loading…", "No saved sessions yet.", and "Couldn't load history sessions. Is the server running?".
 
 ## Running locally
 
@@ -101,22 +101,28 @@ The frontend always calls the relative path `/api/sessions`, so it works whereve
 | --- | --- | --- |
 | `./mvnw spring-boot:run` | `http://localhost:8080` | Same server, nothing extra |
 | `ng serve` + backend running | `http://localhost:4200` | New `timerclient/proxy.conf.json` forwards `/api` to `localhost:8080`, set as `proxyConfig` in `angular.json` |
-| GitHub Pages | the Pages URL | No backend: Save and History show their error messages, and the timers still work |
+| `npm run dev` in `historyclient` + backend running | `http://localhost:5173` | The History app. Vite's `server.proxy` in `vite.config.ts` forwards `/api` to `localhost:8080` |
+| GitHub Pages | the Pages URL | No backend: Save shows its error message, and the timers still work. History is not deployed |
 
 ## Testing
 
-Every step ships with tests, and `./mvnw verify` runs backend and frontend tests together.
+Every step ships with tests, and `./mvnw verify` runs the backend, Angular and React tests together. It also type-checks and builds the History app, which is not put in the jar.
 
 **Backend (JUnit, MockMvc)**
 
 - Repository, with `@TempDir`: a missing file gives an empty list; create, update and delete survive a restart (a new repository on the same file); the file is valid JSON after each write; an invalid file throws at startup.
 - Controller: status codes and `Location` header from the API table; `400` for a missing `startedAt`, negative `totalMs` or zero `workMs`; `GET` returns newest first.
 
-**Frontend (Vitest)**
+**Angular frontend (Vitest)**
 
 - `completedRounds()`: mid-work, exactly at the end of work, mid-rest, several cycles.
 - Interval, with fake timers, `vi.setSystemTime` and `HttpTestingController`: Save is disabled before start and while running; Save sends the right body; a second Save after resuming sends `PUT`; Reset clears the saved id; the status line shows the error on a failed request.
-- History: shows rows, an empty state and an error state; delete removes the row.
+
+**History app (Vitest, React Testing Library)**
+
+- `format.ts`: start time in local time, total time under and from 1 hour (including exactly 1 hour), and work/rest settings.
+- `App`, with `sessionApi` replaced by `vi.mock`: shows rows; the empty state; the error state; delete calls `removeSession` and removes the row; a failed delete shows the alert and keeps the row.
+- Run on their own with `npm test` in `historyclient`.
 
 ## Implementation steps
 
@@ -127,4 +133,4 @@ The work is done in four steps, with a pause for review after each one.
 | 1 | Backend: model, file repository, controller, tests | `session/*.java`, `application.properties`, `pom.xml`, `.gitignore` | Done |
 | 2 | Frontend plumbing: `SessionApi`, HTTP setup, dev proxy | `sessions/session-api.ts`, `app.config.ts`, `proxy.conf.json`, `angular.json` | Done |
 | 3 | Save button in Interval, `completedRounds()`, tests | `interval/interval.ts`, `interval.html`, `interval.spec.ts` | Done |
-| 4 | History tab, tests | `history/*`, `app.ts`, `app.html` | Not started |
+| 4 | History app in React, tests | `historyclient/`, `pom.xml` | Done |

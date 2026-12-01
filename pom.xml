@@ -17,6 +17,7 @@
     <properties>
         <java.version>25</java.version>
         <frontend.dir>${project.basedir}/timerclient</frontend.dir>
+        <historyclient.dir>${project.basedir}/historyclient</historyclient.dir>
         <node.version>v26.13.0</node.version>
         <npm.version>11.20.0</npm.version>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
@@ -97,6 +98,40 @@
                         <phase>test</phase>
                         <configuration>
                             <arguments>test -- --watch=false</arguments>
+                        </configuration>
+                    </execution>
+
+                    <!-- The React history client: type-checked, built and tested, but not put in the jar -->
+                    <execution>
+                        <id>historyclient-npm-ci</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>ci</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>historyclient-npm-build</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>historyclient-npm-test</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>test -- --run</arguments>
                         </configuration>
                     </execution>
                 </executions>
