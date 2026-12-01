@@ -17,7 +17,11 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The dev server forwards `/api` to the backend on `localhost:8080` (see `server.proxy` in `vite.config.ts`).
+Open `http://localhost:5173/history/`. The app lives under `/history/` (`base` in `vite.config.ts`), and the dev server forwards `/api` to the backend on `localhost:8080` (`server.proxy`).
+
+To use it together with the timer, also run `ng serve` in `timerclient` and open `http://localhost:4200`. Its History tab goes to `/history/`, which `ng serve` forwards to this dev server.
+
+In the jar (`./mvnw package`), the build is copied to `static/history`, so Spring Boot serves it at `http://localhost:8080/history/`.
 
 To try deleting without touching your real sessions, start the backend on a copy of the data file:
 
@@ -34,6 +38,8 @@ npm test -- --run   # runs once
 ```
 
 `./mvnw verify` in the repo root also runs these tests, together with the backend and Angular tests.
+
+Tip: use screen.debug() to print the dom document
 
 ## Files
 

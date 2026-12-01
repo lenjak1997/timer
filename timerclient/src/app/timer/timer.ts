@@ -17,7 +17,9 @@ export class Timer {
   private intervalId: ReturnType<typeof setInterval> | undefined;
 
   protected readonly elapsedMs = signal(0);
-  protected readonly running = signal(false);
+  private readonly runningState = signal(false);
+  /** Whether the timer is ticking. Read by the app shell to lock the History tab. */
+  readonly running = this.runningState.asReadonly();
   readonly display = computed(() => formatElapsed(this.elapsedMs()));
 
   private readonly screenAwake = inject(ScreenAwake);
@@ -34,7 +36,7 @@ export class Timer {
       return;
     }
     this.startedAt = Date.now();
-    this.running.set(true);
+    this.runningState.set(true);
     this.screenAwake.hold(this);
     this.intervalId = setInterval(() => this.tick(), TICK_MS);
   }
@@ -47,7 +49,7 @@ export class Timer {
     this.accumulatedMs = this.elapsedMs();
     this.startedAt = null;
     clearInterval(this.intervalId);
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
   }
 
@@ -55,7 +57,7 @@ export class Timer {
     clearInterval(this.intervalId);
     this.accumulatedMs = 0;
     this.startedAt = null;
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
     this.elapsedMs.set(0);
   }

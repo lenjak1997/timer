@@ -101,7 +101,7 @@
                         </configuration>
                     </execution>
 
-                    <!-- The React history client: type-checked, built and tested, but not put in the jar -->
+                    <!-- The React History app: type-checked, built and tested; copied into the jar under /history -->
                     <execution>
                         <id>historyclient-npm-ci</id>
                         <goals>
@@ -137,7 +137,7 @@
                 </executions>
             </plugin>
 
-            <!-- Copies the Angular build into the jar, where Spring Boot serves it from /static -->
+            <!-- Copies the Angular build (and the History app, under /history) into the jar, where Spring Boot serves it from /static -->
             <plugin>
                 <artifactId>maven-resources-plugin</artifactId>
                 <executions>
@@ -152,6 +152,21 @@
                             <resources>
                                 <resource>
                                     <directory>${frontend.dir}/dist/timerclient/browser</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>copy-historyclient</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static/history</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${historyclient.dir}/dist</directory>
                                 </resource>
                             </resources>
                         </configuration>

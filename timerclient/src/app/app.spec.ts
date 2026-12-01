@@ -25,6 +25,37 @@ describe('App', () => {
     expect(interval.hidden).toBe(false);
   });
 
+  describe('History tab', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('links to the History app, but not while a timer runs', () => {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const history = el.querySelector<HTMLAnchorElement>('a.mode-history')!;
+      const click = (selector: string) => {
+        el.querySelector<HTMLButtonElement>(selector)!.click();
+        fixture.detectChanges();
+      };
+
+      expect(history.getAttribute('href')).toBe('history/');
+      expect(history.getAttribute('aria-disabled')).toBe('false');
+
+      click('app-timer .start');
+      expect(history.hasAttribute('href')).toBe(false);
+      expect(history.getAttribute('aria-disabled')).toBe('true');
+      click('app-timer .stop');
+      expect(history.getAttribute('href')).toBe('history/');
+
+      click('.mode-interval');
+      click('app-interval .start');
+      expect(history.hasAttribute('href')).toBe(false);
+      click('app-interval .stop');
+      expect(history.getAttribute('href')).toBe('history/');
+    });
+  });
+
   describe('Start + stopwatch', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

@@ -102,7 +102,9 @@ export class Interval {
   readonly stopwatchTime = input('');
 
   protected readonly elapsedMs = signal(0);
-  protected readonly running = signal(false);
+  private readonly runningState = signal(false);
+  /** Whether the timer is ticking. Read by the app shell to lock the History tab. */
+  readonly running = this.runningState.asReadonly();
   /** Settings are locked once a session has started, until reset. */
   protected readonly locked = computed(() => this.running() || this.elapsedMs() > 0);
 
@@ -154,7 +156,7 @@ export class Interval {
     }
     this.saveStatus.set('');
     this.startedAt = Date.now();
-    this.running.set(true);
+    this.runningState.set(true);
     this.screenAwake.hold(this);
     this.intervalId = setInterval(() => this.tick(), TICK_MS);
     if (this.linked()) {
@@ -179,7 +181,7 @@ export class Interval {
     this.accumulatedMs = this.elapsedMs();
     this.startedAt = null;
     clearInterval(this.intervalId);
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
     if (this.linked()) {
       this.stopwatch.emit('stop');
@@ -190,7 +192,7 @@ export class Interval {
     clearInterval(this.intervalId);
     this.accumulatedMs = 0;
     this.startedAt = null;
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
     this.elapsedMs.set(0);
     this.saveRequest?.unsubscribe();
