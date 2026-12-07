@@ -2,6 +2,7 @@ import type {IntervalSession} from "./session";
 import {SessionTable} from "./SessionTable"
 import {listSessions, removeSession} from "./sessionApi"
 import {useState, useEffect} from "react";
+import styles from "./App.module.css";
 
 type Status = "loading" | "loaded" | "error"
 
@@ -42,15 +43,19 @@ function App() {
     }
 
     return (
-        <>
-            <h1>History</h1>
-            {deleteFailed && <p role="alert">Couldn't delete session. Is the server running?</p>}
-            {status === "loading" && <p>Loading…</p>}
-            {status === "error" && <p>Couldn't load history sessions. Is the server running?</p>}
-            {status === "loaded" && sessions.length === 0 && <p>No saved sessions yet.</p>}
-            {status === "loaded" && sessions.length > 0 && <SessionTable sessions={sessions} onDelete={handleDelete} />}
 
-        </>
+        <main className={styles.page}>
+            <a href="../" className={styles.backlink}>← Timer</a>
+            <h1 className={styles.title}>History</h1>
+            {deleteFailed &&
+                <p role="alert" className={styles.error}>Couldn't delete session. Is the server running?</p>}
+            {status === "loading" && <p>Loading…</p>}
+            {status === "error" &&
+                <p className={styles.error}>Couldn't load history sessions. Is the server running?</p>}
+            {status === "loaded" && sessions.length === 0 && <p>No saved sessions yet.</p>}
+            {status === "loaded" && sessions.length > 0 &&
+                <SessionTable sessions={sessions} onDelete={handleDelete}/>}
+        </main>
     );
 
 }

@@ -92,8 +92,9 @@ History is a separate Vite + React + TypeScript app in `historyclient/`, not a t
 - **History tab in the timer:** a third item in the Stopwatch/Interval pill, styled like a tab but a plain link (`<a href="history/">`), since it opens another page. While the stopwatch or interval timer runs, it has no `href` and `aria-disabled="true"`, because leaving the page would stop the timer.
 - **Loading:** the list loads from `GET /api/sessions` once, when the page opens (`useEffect`). The calls live in `src/sessionApi.ts` (`listSessions()`, `removeSession()`), which uses `fetch` with the same relative path as the Angular app.
 - **Each row** (`SessionRow`, in a `SessionTable`): start date and time in local time (`yyyy-MM-dd HH:mm`), total time (`mm:ss`, or `h:mm:ss` from 1 hour), full rounds, and work/rest (`3:00 / 1:00`). The formatting is in `src/format.ts`.
-- **Delete:** a Remove button per row (labelled "Delete session from …" for screen readers) calls `DELETE /api/sessions/{id}` and removes the row when it succeeds. If it fails, the row stays and an alert says "Couldn't delete session. Is the server running?".
+- **Delete:** a round red bin-icon button per row (inline SVG, tooltip "Remove", labelled "Delete session from …" for screen readers) calls `DELETE /api/sessions/{id}` and removes the row when it succeeds. If it fails, the row stays and an alert says "Couldn't delete session. Is the server running?".
 - **States:** "Loading…", "No saved sessions yet.", and "Couldn't load history sessions. Is the server running?".
+- **Styling:** matches the Angular timer (same font, colours, centred column and pill shapes). Global rules are in `src/index.css`; each component has a CSS Module (`App.module.css`; `SessionTable.module.css`, shared with `SessionRow`). A "← Timer" pill link (`href="../"`) leads back to the timer. The table has thin row lines and `tabular-nums`, and below 30rem a media query shrinks the font and padding and lets the start date wrap, so it fits a phone (checked at 393px). The page column uses `align-items: safe center` so a too-wide table never gets cut off on the left.
 
 ## Running locally
 

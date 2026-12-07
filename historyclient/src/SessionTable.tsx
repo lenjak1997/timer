@@ -1,5 +1,6 @@
 import type {IntervalSession} from "./session";
 import {SessionRow} from "./SessionRow"
+import styles from "./SessionTable.module.css"
 
 interface SessionTableProps {
     sessions: IntervalSession[];
@@ -9,12 +10,12 @@ interface SessionTableProps {
 export function SessionTable({sessions, onDelete}: SessionTableProps) {
 
     return (
-        <table>
+        <table className={styles.table}>
             <thead>
             <tr>
                 <th>Started</th>
-                <th>Total time</th>
-                <th>Full Rounds</th>
+                <th>Total</th>
+                <th>Rounds</th>
                 <th>Work / Rest</th>
                 <th></th>
             </tr>
