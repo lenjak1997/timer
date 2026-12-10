@@ -1,0 +1,30 @@
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: safe center;
+    /* Top-aligned rather than centred, so tabs of different heights do not shift the page. */
+    justify-content: flex-start;
+    gap: 1rem;
+    padding: clamp(1rem, 8vh, 5rem) 1rem 1rem;
+    box-sizing: border-box;
+}
+
+.title {
+    margin: 0;
+    font-weight: 500;
+    color: #607d8b;
+}
+
+.error {
+    color: #c62828;
+}
+
+.backlink {
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #607d8b;
+    background: #eceff1;
+    text-decoration: none;
+}

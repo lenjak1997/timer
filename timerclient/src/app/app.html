@@ -1,15 +1,22 @@
 <main>
   <h1>Timer</h1>
 
-  <nav class="modes" role="tablist">
-    <button type="button" role="tab" class="mode-stopwatch" [attr.aria-selected]="mode() === 'stopwatch'"
-            (click)="mode.set('stopwatch')">Stopwatch</button>
-    <button type="button" role="tab" class="mode-interval" [attr.aria-selected]="mode() === 'interval'"
-            (click)="mode.set('interval')">Interval</button>
+  @let timerRunning = stopwatch.running() || interval.running();
+  <nav class="modes">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="mode-stopwatch" [attr.aria-selected]="mode() === 'stopwatch'"
+              (click)="mode.set('stopwatch')">Stopwatch</button>
+      <button type="button" role="tab" class="mode-interval" [attr.aria-selected]="mode() === 'interval'"
+              (click)="mode.set('interval')">Interval</button>
+    </div>
+    <!-- A link, not a tab: History is a separate (React) app, so opening it leaves this page.
+         Locked while a timer runs, because leaving would stop it. -->
+    <a class="mode-history" [attr.href]="timerRunning ? null : 'history/'" [attr.aria-disabled]="timerRunning"
+       [attr.title]="timerRunning ? 'Stop the timer to open History' : null">History</a>
   </nav>
 
   <!-- Both stay alive so a running timer keeps going when you switch tabs. -->
   <app-timer #stopwatch [hidden]="mode() !== 'stopwatch'" />
-  <app-interval [hidden]="mode() !== 'interval'" [stopwatchTime]="stopwatch.display()"
+  <app-interval #interval [hidden]="mode() !== 'interval'" [stopwatchTime]="stopwatch.display()"
                 (stopwatch)="followInterval($event)" />
 </main>

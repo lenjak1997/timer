@@ -1,0 +1,43 @@
+.table th,
+.table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #eceff1;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.table th {
+    color: #607d8b;
+}
+
+.remove {
+    padding: 0.5rem;
+    border-radius: 999px;
+    border: none;
+    color: #fff;
+    background: #c62828;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 30rem) {
+    .table {
+        font-size: 0.875rem;
+    }
+    .table th,
+    .table td {
+        padding: 0.5rem 0.25rem;
+    }
+    .table td:first-child {
+        white-space: normal;
+    }
+
+}
+
+

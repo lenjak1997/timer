@@ -17,6 +17,7 @@
     <properties>
         <java.version>25</java.version>
         <frontend.dir>${project.basedir}/timerclient</frontend.dir>
+        <historyclient.dir>${project.basedir}/historyclient</historyclient.dir>
         <node.version>v26.13.0</node.version>
         <npm.version>11.20.0</npm.version>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
@@ -25,6 +26,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -95,10 +100,44 @@
                             <arguments>test -- --watch=false</arguments>
                         </configuration>
                     </execution>
+
+                    <!-- The React History app: type-checked, built and tested; copied into the jar under /history -->
+                    <execution>
+                        <id>historyclient-npm-ci</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>ci</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>historyclient-npm-build</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>historyclient-npm-test</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <workingDirectory>${historyclient.dir}</workingDirectory>
+                            <arguments>test -- --run</arguments>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
 
-            <!-- Copies the Angular build into the jar, where Spring Boot serves it from /static -->
+            <!-- Copies the Angular build (and the History app, under /history) into the jar, where Spring Boot serves it from /static -->
             <plugin>
                 <artifactId>maven-resources-plugin</artifactId>
                 <executions>
@@ -113,6 +152,21 @@
                             <resources>
                                 <resource>
                                     <directory>${frontend.dir}/dist/timerclient/browser</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>copy-historyclient</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/static/history</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${historyclient.dir}/dist</directory>
                                 </resource>
                             </resources>
                         </configuration>

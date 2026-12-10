@@ -1,6 +1,9 @@
 import { Component, computed, DestroyRef, inject, input, output, signal, WritableSignal } from '@angular/core';
 
+import { Subscription } from 'rxjs';
+
 import { ScreenAwake } from '../screen-awake/screen-awake';
+import { IntervalSessionRequest, SessionApi } from '../sessions/session-api';
 
 const TICK_MS = 100;
 
@@ -26,6 +29,25 @@ export function intervalState(elapsedMs: number, workMs: number, restMs: number)
     ? { phase: 'work', round, remainingMs: workMs - inCycle }
     : { phase: 'rest', round, remainingMs: cycleMs - inCycle };
 }
+
+/**
+ * Counts the rounds whose work phase was finished after `totalMs`: every whole cycle, plus the
+ * current one if its work phase is over.
+ */
+export function completedRounds(totalMs: number, workMs: number, restMs: number): number {
+  const cycleMs = workMs + restMs;
+  return Math.floor(totalMs / cycleMs) + (totalMs % cycleMs >= workMs ? 1 : 0);
+}
+
+/** What the line under the buttons says about saving. */
+export type SaveStatus = '' | 'saving' | 'saved' | 'error';
+
+const SAVE_MESSAGES: Record<SaveStatus, string> = {
+  '': '',
+  saving: 'Saving…',
+  saved: 'Saved',
+  error: "Couldn't save. Is the server running?",
+};
 
 /** A sound to play: a new work or rest phase starting, or a countdown tick near the end of one. */
 export type Cue = Phase | 'countdown';
@@ -80,7 +102,9 @@ export class Interval {
   readonly stopwatchTime = input('');
 
   protected readonly elapsedMs = signal(0);
-  protected readonly running = signal(false);
+  private readonly runningState = signal(false);
+  /** Whether the timer is ticking. Read by the app shell to lock the History tab. */
+  readonly running = this.runningState.asReadonly();
   /** Settings are locked once a session has started, until reset. */
   protected readonly locked = computed(() => this.running() || this.elapsedMs() > 0);
 
@@ -89,13 +113,32 @@ export class Interval {
   );
   protected readonly display = computed(() => formatCountdown(this.state().remainingMs));
 
+  /** When Start was first pressed in this session; cleared by reset. */
+  private sessionStartedAt: Date | null = null;
+  /** The backend id once this session has been saved, so later saves update it. */
+  private savedId: string | null = null;
+  private saveRequest: Subscription | undefined;
+  /** The elapsed time at the last successful save, or null if not saved yet. */
+  private readonly savedMs = signal<number | null>(null);
+  protected readonly saveStatus = signal<SaveStatus>('');
+  protected readonly saveMessage = computed(() => SAVE_MESSAGES[this.saveStatus()]);
+  protected readonly canSave = computed(
+    () =>
+      !this.running() &&
+      this.elapsedMs() > 0 &&
+      this.elapsedMs() !== this.savedMs() &&
+      this.saveStatus() !== 'saving',
+  );
+
   private readonly screenAwake = inject(ScreenAwake);
+  private readonly sessionApi = inject(SessionApi);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(this.intervalId);
       this.screenAwake.release(this);
       this.audio?.close();
+      this.saveRequest?.unsubscribe();
     });
   }
 
@@ -108,10 +151,12 @@ export class Interval {
     // iPhones suspend audio when the page is in the background; wake it up again.
     void this.audio?.resume();
     if (this.elapsedMs() === 0) {
+      this.sessionStartedAt = new Date();
       this.play('work');
     }
+    this.saveStatus.set('');
     this.startedAt = Date.now();
-    this.running.set(true);
+    this.runningState.set(true);
     this.screenAwake.hold(this);
     this.intervalId = setInterval(() => this.tick(), TICK_MS);
     if (this.linked()) {
@@ -136,7 +181,7 @@ export class Interval {
     this.accumulatedMs = this.elapsedMs();
     this.startedAt = null;
     clearInterval(this.intervalId);
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
     if (this.linked()) {
       this.stopwatch.emit('stop');
@@ -147,13 +192,45 @@ export class Interval {
     clearInterval(this.intervalId);
     this.accumulatedMs = 0;
     this.startedAt = null;
-    this.running.set(false);
+    this.runningState.set(false);
     this.screenAwake.release(this);
     this.elapsedMs.set(0);
+    this.saveRequest?.unsubscribe();
+    this.sessionStartedAt = null;
+    this.savedId = null;
+    this.savedMs.set(null);
+    this.saveStatus.set('');
     if (this.linked()) {
       this.stopwatch.emit('reset');
       this.linked.set(false);
     }
+  }
+
+  /** Saves the stopped session: the first save creates it, later saves update the same one. */
+  save(): void {
+    if (!this.canSave() || !this.sessionStartedAt) {
+      return;
+    }
+    const totalMs = this.elapsedMs();
+    const session: IntervalSessionRequest = {
+      startedAt: this.sessionStartedAt.toISOString(),
+      totalMs,
+      rounds: completedRounds(totalMs, this.workMs(), this.restMs()),
+      workMs: this.workMs(),
+      restMs: this.restMs(),
+    };
+    const request = this.savedId
+      ? this.sessionApi.update(this.savedId, session)
+      : this.sessionApi.create(session);
+    this.saveStatus.set('saving');
+    this.saveRequest = request.subscribe({
+      next: (saved) => {
+        this.savedId = saved.id;
+        this.savedMs.set(totalMs);
+        this.saveStatus.set('saved');
+      },
+      error: () => this.saveStatus.set('error'),
+    });
   }
 
   protected setValue(target: WritableSignal<number>, event: Event, max: number): void {

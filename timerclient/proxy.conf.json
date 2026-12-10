@@ -1,0 +1,11 @@
+{
+  "/api": {
+    "target": "http://localhost:8080",
+    "secure": false
+  },
+  "/history": {
+    "target": "http://localhost:5173",
+    "secure": false,
+    "ws": true
+  }
+}
