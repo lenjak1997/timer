@@ -1,5 +1,6 @@
 # Runs the backend, Angular and React tests on pull requests and pushes to main.
-# On main, it then builds the container image and push it to ghcr.io.
+# On main, it then builds the container image and pushes it to ghcr.io.
+# Then it writes the new image tag into deployment.yaml file and commits it, so Argo CD deploys it.
 name: CI
 
 on:
@@ -48,3 +49,22 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/lenjak1997/timer:${{ github.sha }}
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Point the deployment at the new image
+        run: |
+          sed -i "s|image: ghcr.io/lenjak1997/timer:.*|image: ghcr.io/lenjak1997/timer:${{ github.sha }}|" deploy/deployment.yaml
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy timer ${{ github.sha }}"
+          git push
