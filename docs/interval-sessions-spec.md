@@ -105,7 +105,7 @@ The frontend always calls the relative path `/api/sessions`, so it works whereve
 | `./mvnw spring-boot:run` | `http://localhost:8080` | Same server, nothing extra |
 | `ng serve` + backend running | `http://localhost:4200` | New `timerclient/proxy.conf.json` forwards `/api` to `localhost:8080`, set as `proxyConfig` in `angular.json`. It also forwards `/history` to the History dev server, when that runs |
 | `npm run dev` in `historyclient` + backend running | `http://localhost:5173/history/` | The History app on its own. Vite's `server.proxy` in `vite.config.ts` forwards `/api` to `localhost:8080` |
-| GitHub Pages | the Pages URL | No backend: Save shows its error message, and the timers still work. History is not deployed, so the History tab leads to a 404 page for now |
+| OpenShift Local, deployed by Argo CD | `https://timer-timer.apps-crc.testing` | The same jar as `spring-boot:run`, in a container. See [How deployment works](../README.md#how-deployment-works) |
 
 ## Testing
 
