@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: timer
-          image: ghcr.io/lenjak1997/timer:b82e3f9622e835234874d271ff934f1f56c6d799
+          image: ghcr.io/lenjak1997/timer:f45ef3a81cc83259a1f10142bb6de0c372d7975b
           ports:
             - containerPort: 8080
           resources:
