@@ -1,4 +1,6 @@
 # Runs the backend, Angular and React tests on pull requests and pushes to main.
+# Pushes to main that only contains changes in deploy/, argocd/ or .md files are skipped since
+# they need no new image, and a new image would undo a rollback.
 # On main, it then builds the container image and pushes it to ghcr.io.
 # Then it writes the new image tag into deployment.yaml file and commits it, so Argo CD deploys it.
 name: CI
@@ -6,6 +8,10 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'deploy/**'
+      - '**.md'
+      - 'argocd/**'
   pull_request:
 
 permissions:
